@@ -2,7 +2,10 @@ import { formatDate } from "./helpers"
 import type { CoinTrackerRow } from "./interfaces/CoinTrackerRow"
 import type { PulseTransaction } from "./interfaces/PulseTransaction"
 
-export function convertTransaction(row: PulseTransaction): CoinTrackerRow {
+export function convertTransaction(
+  row: PulseTransaction,
+  address: string,
+): CoinTrackerRow {
   const ctRow: CoinTrackerRow = {
     Date: formatDate(row.Date),
     "Received Quantity": "",
@@ -50,13 +53,13 @@ export function convertTransaction(row: PulseTransaction): CoinTrackerRow {
     case "INTEREST_PAYMENT":
       ctRow["Received Quantity"] = row["Received Quantity"]
       ctRow["Received Currency"] = row["Received Currency"]
-      ctRow.Tag = "interest_payment"
       break
 
     case "MINT":
       ctRow["Received Quantity"] = row["Received Quantity"]
       ctRow["Received Currency"] = row["Received Currency"]
-      ctRow.Tag = "mint"
+      // CT does not support this tag
+      // ctRow.Tag = "mint"
       break
 
     case "REMOVE_LIQUIDITY":
@@ -93,7 +96,6 @@ export function convertTransaction(row: PulseTransaction): CoinTrackerRow {
         ctRow["Sent Quantity"] = row["Sent Quantity"]
         ctRow["Sent Currency"] = row["Sent Currency"]
       }
-      ctRow.Tag = "spam"
       break
 
     case "STAKE":
@@ -114,17 +116,26 @@ export function convertTransaction(row: PulseTransaction): CoinTrackerRow {
       ctRow["Sent Currency"] = row["Sent Currency"]
       break
 
-    case "TRANSFER":
-      if (row["Received Quantity"]) {
-        ctRow["Received Quantity"] = row["Received Quantity"]
-        ctRow["Received Currency"] = row["Received Currency"]
-      }
-      if (row["Sent Quantity"]) {
+    case "TRANSFER": {
+      const sentAddress = row["Sent Address"]
+      const receivedAddress = row["Received Address"]
+      if (sentAddress && !receivedAddress) {
         ctRow["Sent Quantity"] = row["Sent Quantity"]
         ctRow["Sent Currency"] = row["Sent Currency"]
+      } else if (!sentAddress && receivedAddress) {
+        ctRow["Received Quantity"] = row["Received Quantity"]
+        ctRow["Received Currency"] = row["Received Currency"]
+      } else if (sentAddress && receivedAddress) {
+        if (address === sentAddress) {
+          ctRow["Sent Quantity"] = row["Sent Quantity"]
+          ctRow["Sent Currency"] = row["Sent Currency"]
+        } else {
+          ctRow["Received Quantity"] = row["Received Quantity"]
+          ctRow["Received Currency"] = row["Received Currency"]
+        }
       }
-      ctRow.Tag = "transfer"
       break
+    }
 
     case "UNSTAKE":
       ctRow["Received Quantity"] = row["Received Quantity"]

@@ -5,7 +5,11 @@ import { convertTransaction } from "./convertTransaction"
 import type { PulseTransaction } from "./interfaces/PulseTransaction"
 import type { CoinTrackerRow } from "./interfaces/CoinTrackerRow"
 
-export function processCSV(inputFile: string, outputFile: string): void {
+export function processCSV(
+  inputFile: string,
+  outputFile: string,
+  address: string,
+): void {
   const transactions: PulseTransaction[] = []
   const parser = parse({ columns: true, trim: true })
 
@@ -16,8 +20,9 @@ export function processCSV(inputFile: string, outputFile: string): void {
     })
     .on("end", () => {
       console.log(`Parsed ${transactions.length} transactions.`)
-      const coinTrackerRows: CoinTrackerRow[] =
-        transactions.map(convertTransaction)
+      const coinTrackerRows: CoinTrackerRow[] = transactions.map((row) =>
+        convertTransaction(row, address),
+      )
       stringify(coinTrackerRows, { header: true }, (err, output) => {
         if (err) {
           console.error("Error stringifying CSV:", err)
